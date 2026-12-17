@@ -1,6 +1,7 @@
 """Placeholder cleanup (REQ-SG-051..055).
 
-A stopgap hack meant to be removed: see docs/placeholder-cleanup-removal.md.
+A stopgap hack: remove it at the end of the Marvel rewatch.
+See docs/placeholder-cleanup-removal.md.
 
 Jellyfin can list a film you don't have yet through an empty `.disc` stub
 (https://jellyfin.org/docs/general/server/media/placeholders). Watch-order

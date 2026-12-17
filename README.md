@@ -144,7 +144,7 @@ a subfolder) is never removed, only reported. Dry-run mode reports what it
 would remove. Results show in the activity log when something happened.
 
 This extra is a stopgap for one personal setup, not part of showgrab's core
-job. What it consists of and how to take it out again:
+job. **Remove it at the end of the Marvel rewatch.** What it consists of and how to take it out again:
 [docs/placeholder-cleanup-removal.md](docs/placeholder-cleanup-removal.md).
 
 ## The web UI

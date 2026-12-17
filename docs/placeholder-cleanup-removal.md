@@ -4,10 +4,9 @@ The placeholder cleanup (REQ-SG-051..055, released in 0.4.0) is a
 deliberate hack. It has nothing to do with showgrab's real job (RSS ->
 qBittorrent for TV). It was added on 2026-12-17 for one personal use, a
 Marvel rewatch in Jellyfin driven by the Watch Order plugin, only because
-showgrab already polls Jellyfin on a schedule inside the cluster. Remove it
-once that rewatch is over, or once the Watch Order plugin prefers real files
-over `.disc` placeholders by itself (today it takes the first item with a
-matching TMDb id).
+showgrab already polls Jellyfin on a schedule inside the cluster. 
+
+**Remove it at the end of the Marvel rewatch.**
 
 ## What it consists of
 
