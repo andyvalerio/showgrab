@@ -18,11 +18,13 @@ import uvicorn
 
 from ..adapters.feed import parse_feed
 from ..core.release import parse_release
+from ..extras.placeholders import placeholder_dirs_from_env
 from ..store.activity_store import ActivityLogStore
 from ..store.db import init_db, make_engine, make_session_factory
 from ..store.ledger_store import LedgerStore
 from ..store.settings_store import SettingsStore
 from .app import create_app
+from .placeholder_job import run_placeholder_job
 from .poll import run_poll
 from .wiring import build_checks, build_downloader, build_jellyfin, build_notifier
 
@@ -44,6 +46,9 @@ def build_app():
     activity_log = ActivityLogStore(session_factory)
 
     startup_settings = settings_store.load()
+    # Read once at startup: a malformed value should stop the service
+    # loudly here, not fail quietly on every poll.
+    placeholder_dirs = placeholder_dirs_from_env()
 
     def poll_fn():
         # Rebuild everything from freshly-read settings every poll — a
@@ -59,6 +64,15 @@ def build_app():
             downloader=build_downloader(current),
             jellyfin=build_jellyfin(current),
             notifier=build_notifier(current),
+            now=datetime.now(timezone.utc),
+        )
+        # Optional extra (REQ-SG-051): rides on the poll's cadence, never
+        # raises, and does nothing unless placeholder folders are configured.
+        run_placeholder_job(
+            dirs=placeholder_dirs,
+            jellyfin=build_jellyfin(current),
+            activity_log=activity_log,
+            dry_run=current.dry_run,
             now=datetime.now(timezone.utc),
         )
 

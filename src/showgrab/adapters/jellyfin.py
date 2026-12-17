@@ -7,6 +7,7 @@ core/ledger.py:LibraryChecker for the interface this satisfies.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -25,6 +26,22 @@ def _normalize(name: str) -> str:
 
 class JellyfinError(RuntimeError):
     pass
+
+
+@dataclass
+class MovieIndex:
+    """TMDb ids of films with a real file, and the Jellyfin paths of
+    placeholder items per TMDb id."""
+
+    real: set[str] = field(default_factory=set)
+    placeholders: dict[str, list[str]] = field(default_factory=dict)
+
+
+def _provider_id(item: dict, name: str) -> str | None:
+    for key, value in (item.get("ProviderIds") or {}).items():
+        if key.lower() == name.lower() and value:
+            return str(value)
+    return None
 
 
 class JellyfinLibrary:
@@ -92,6 +109,69 @@ class JellyfinLibrary:
         if not genuine:
             return None
         return min(genuine, key=lambda c: len(c["Path"]))["Path"]
+
+    def movie_tmdb_index(self) -> MovieIndex:
+        """Every Movie in the library keyed by TMDb id, split into real files
+        and placeholders (REQ-SG-052). One request for the whole library.
+
+        A placeholder is what Jellyfin itself flags IsPlaceHolder (a `.disc`
+        stub, https://jellyfin.org/docs/general/server/media/placeholders);
+        the `.disc` suffix check is a fallback for servers that omit the flag.
+        CollapseBoxSetItems=false because Jellyfin 12 otherwise folds films
+        that belong to a collection into the collection and drops them from
+        the result."""
+        try:
+            resp = self._client.get(
+                "/Items",
+                params={
+                    "IncludeItemTypes": "Movie",
+                    "Recursive": "true",
+                    "CollapseBoxSetItems": "false",
+                    "Fields": "ProviderIds,Path",
+                },
+            )
+            resp.raise_for_status()
+            items = resp.json().get("Items", [])
+        except httpx.HTTPError as exc:
+            raise JellyfinError(f"Jellyfin movie lookup failed: {exc}") from exc
+
+        index = MovieIndex()
+        for item in items:
+            tmdb = _provider_id(item, "Tmdb")
+            if tmdb is None:
+                continue
+            path = item.get("Path") or ""
+            if item.get("IsPlaceHolder") or path.lower().endswith(".disc"):
+                index.placeholders.setdefault(tmdb, []).append(path)
+            else:
+                index.real.add(tmdb)
+        return index
+
+    def report_deleted(self, paths: list[str]) -> None:
+        """Tell Jellyfin these paths are gone, so it drops the items now
+        instead of at the next scheduled scan (REQ-SG-054)."""
+        if not paths:
+            return
+        try:
+            resp = self._client.post(
+                "/Library/Media/Updated",
+                json={"Updates": [{"Path": p, "UpdateType": "Deleted"} for p in paths]},
+            )
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise JellyfinError(f"Jellyfin media-updated report failed: {exc}") from exc
+
+    def refresh_watch_orders(self) -> bool:
+        """Ask the Watch Order plugin to re-match its orders (REQ-SG-054).
+        Returns False, without raising, when the plugin isn't installed."""
+        try:
+            resp = self._client.post("/WatchOrder/Refresh")
+            if resp.status_code == 404:
+                return False
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise JellyfinError(f"Watch Order refresh failed: {exc}") from exc
+        return True
 
     def test_connection(self) -> bool:
         try:

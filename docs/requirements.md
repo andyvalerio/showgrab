@@ -413,3 +413,34 @@ plan and the staged (dry-run first) rollout this phase follows.
   isn't verified until something has actually installed and run the built
   artifact, not just the source tree — the same principle as live-testing
   adapters, one layer up the stack.
+
+## Phase 7 — extras: Jellyfin placeholder cleanup
+
+Jellyfin lists a film you don't have yet through an empty `.disc` stub, and
+watch-order plugins show it in the film's place. Once the real film is in the
+library the stub has to go: two items with one TMDb id is ambiguous, and the
+Watch Order plugin takes whichever it finds first. Nobody should have to
+delete the stub by hand, and showgrab already polls Jellyfin on a schedule.
+
+- **REQ-SG-051** — The feature MUST be off unless `SHOWGRAB_PLACEHOLDER_DIRS`
+  names at least one folder (a JSON list). A malformed value MUST stop the
+  service at startup rather than fail quietly on every poll.
+- **REQ-SG-052** — A placeholder is a folder directly under a configured
+  folder whose name carries `[tmdbid-N]`. It MUST be removed only when
+  Jellyfin has a Movie with TMDb id N that is not itself a placeholder
+  (neither `IsPlaceHolder` nor a `.disc` path). Jellyfin MUST be queried with
+  `CollapseBoxSetItems=false`, since Jellyfin 12 otherwise hides films that
+  belong to a collection.
+- **REQ-SG-053** — A placeholder folder holding anything other than the stub
+  and metadata files (`.disc`, `.nfo`, images), including any subfolder or
+  symlink, MUST NOT be removed; it is reported instead. If Jellyfin cannot be
+  queried, nothing is removed.
+- **REQ-SG-054** — After removing folders, showgrab MUST report the removed
+  paths to Jellyfin (`/Library/Media/Updated`) and ask the Watch Order plugin
+  to re-match (`/WatchOrder/Refresh`); the plugin being absent (404) is not an
+  error.
+- **REQ-SG-055** — It runs after every poll and MUST NOT raise into the poll
+  loop. In dry-run mode it removes nothing and reports what it would remove.
+  It writes an activity-log record only when it removed, would remove, kept,
+  or failed something.
+

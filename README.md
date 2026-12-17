@@ -125,9 +125,23 @@ over the environment.
 | `SHOWGRAB_SMTP_USE_SSL` | `false` | Implicit TLS (port 465-style); mutually exclusive with STARTTLS. |
 | `SHOWGRAB_TV_ROOT` | `/downloads/tv_series` | Where new series folders are created, dot-separated (`Doctor.Who`). |
 | `SHOWGRAB_PATH_MAPPINGS` | `[]` | JSON list of `[from, to]` pairs mapping Jellyfin library paths to showgrab's own filesystem view, e.g. `[["/media1", "/downloads/tv_series"]]`. |
+| `SHOWGRAB_PLACEHOLDER_DIRS` | `[]` | Optional extra, off when empty. JSON list of folders holding Jellyfin `.disc` placeholders, e.g. `["/placeholders"]`. See [Placeholder cleanup](#placeholder-cleanup-optional). Read at startup only. |
 
 Timestamps in the web UI render in your browser's local timezone
 automatically — there's no timezone setting.
+
+## Placeholder cleanup (optional)
+
+Jellyfin can list a film you don't have yet through an empty
+[`.disc` placeholder](https://jellyfin.org/docs/general/server/media/placeholders),
+which watch-order plugins then show in its place. Point
+`SHOWGRAB_PLACEHOLDER_DIRS` at the folders holding them, one subfolder per
+film named the Jellyfin way, `Title (Year) [tmdbid-12345]`. After every poll,
+showgrab removes each placeholder folder whose TMDb id Jellyfin now has a real
+file for, tells Jellyfin, and asks the Watch Order plugin (if installed) to
+re-match. A folder holding anything but the stub and metadata files (a video,
+a subfolder) is never removed, only reported. Dry-run mode reports what it
+would remove. Results show in the activity log when something happened.
 
 ## The web UI
 
