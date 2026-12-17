@@ -223,3 +223,10 @@ def test_has_episode_unaffected_by_which_duplicate_series_entry_is_picked():
 
     lib = client_for(handler)
     assert lib.has_episode("x", None, "American Dad!", 22, 10) is True
+
+
+def test_authenticates_with_mediabrowser_authorization_header():
+    # Jellyfin 12 turns off legacy X-Emby-Token auth by default.
+    lib = JellyfinLibrary("http://jf.local", "testkey")
+    assert lib._client.headers["Authorization"] == 'MediaBrowser Token="testkey"'
+    assert "X-Emby-Token" not in lib._client.headers

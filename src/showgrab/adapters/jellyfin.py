@@ -38,7 +38,9 @@ class JellyfinLibrary:
     ) -> None:
         self._client = client or httpx.Client(
             base_url=base_url.rstrip("/"),
-            headers={"X-Emby-Token": api_key},
+            # Jellyfin 12 disables the legacy X-Emby-Token header by default;
+            # the MediaBrowser Authorization scheme works on 10.x and 12.x.
+            headers={"Authorization": f'MediaBrowser Token="{api_key}"'},
             timeout=timeout,
         )
 
