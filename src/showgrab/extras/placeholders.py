@@ -1,5 +1,7 @@
 """Placeholder cleanup (REQ-SG-051..055).
 
+A stopgap hack meant to be removed: see docs/placeholder-cleanup-removal.md.
+
 Jellyfin can list a film you don't have yet through an empty `.disc` stub
 (https://jellyfin.org/docs/general/server/media/placeholders). Watch-order
 plugins then show it in its place. Once the real film is in the library the
